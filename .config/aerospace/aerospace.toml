@@ -58,6 +58,9 @@ gaps.outer.right =      0
     alt-slash = 'layout tiles horizontal vertical'
     alt-comma = 'layout accordion horizontal vertical'
 
+    # Toggle just the focused window between floating and tiling.
+    alt-shift-f = 'layout floating tiling'
+
     # Left/right cycle all workspace windows, including floating ones, with wraparound.
     alt-left = 'focus --wrap-around dfs-prev'
     alt-right = 'focus --wrap-around dfs-next'
@@ -99,7 +102,6 @@ gaps.outer.right =      0
 [mode.service.binding]
     esc = ['reload-config', 'mode main'] # Reload config.
     r = ['flatten-workspace-tree', 'mode main'] # Remove nested groups.
-    f = ['layout floating tiling', 'mode main'] # Toggle floating.
     backspace = ['close-all-windows-but-current', 'mode main'] # Close every other window here.
 
     # Group the focused window with its neighbour in that direction.
@@ -107,3 +109,41 @@ gaps.outer.right =      0
     alt-shift-down = ['join-with down', 'mode main']
     alt-shift-up = ['join-with up', 'mode main']
     alt-shift-right = ['join-with right', 'mode main']
+
+# Float utility apps without moving them to another workspace.
+[[on-window-detected]]
+    if = 'test %{app-bundle-id} = com.apple.finder' # Finder
+    run = 'layout floating'
+
+[[on-window-detected]]
+    if = 'test %{app-bundle-id} = com.1password.1password' # 1Password
+    run = 'layout floating'
+
+[[on-window-detected]]
+    if = 'test %{app-bundle-id} = com.apple.systempreferences' # System Settings
+    run = 'layout floating'
+
+[[on-window-detected]]
+    if = 'test %{app-bundle-id} = com.apple.ScreenContinuity' # iPhone Mirroring
+    run = 'layout floating'
+
+[[on-window-detected]]
+    if = 'test %{app-bundle-id} = com.apple.Notes' # Notes
+    run = 'layout floating'
+
+# Open personal apps on workspace 4 without switching focus there.
+[[on-window-detected]]
+    if = 'test %{app-bundle-id} = com.fastmail.mac.Fastmail' # Fastmail
+    run = 'move-node-to-workspace 4-Personal'
+
+[[on-window-detected]]
+    if = 'test %{app-bundle-id} = com.ranchero.NetNewsWire-Evergreen' # NetNewsWire
+    run = 'move-node-to-workspace 4-Personal'
+
+[[on-window-detected]]
+    if = 'test %{app-bundle-id} = com.apple.Music' # Apple Music
+    run = 'move-node-to-workspace 4-Personal'
+
+[[on-window-detected]]
+    if = 'test %{app-bundle-id} = com.google.Chrome.app.cinhimbnkkaeohfgghhklpknlkffjgod' # YouTube Music
+    run = 'move-node-to-workspace 4-Personal'
