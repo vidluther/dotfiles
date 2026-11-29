@@ -1,4 +1,5 @@
 tap "mongodb/brew", trusted: true
+tap "nikitabobko/tap", trusted: { casks: ["aerospace"] }
 tap "spatie/bloom", trusted: { casks: ["spatie-bloom"] }
 tap "supabase/tap", trusted: true
 tap "teamookla/speedtest"
@@ -82,6 +83,8 @@ brew "mongodb/brew/mongodb-community", trusted: true
 brew "teamookla/speedtest/speedtest", trusted: true
 # Command-line interface for 1Password
 cask "1password-cli"
+# Tiling window manager
+cask "aerospace"
 # Visualise and analyse Claude Code session executions
 cask "claude-devtools"
 # OpenAI's coding agent that runs in your terminal
