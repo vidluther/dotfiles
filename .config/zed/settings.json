@@ -146,6 +146,12 @@
       "headers": {
         "Authorization": "Bearer undefined"
       }
+    },
+    "browse": {
+      "command": "/Users/vluther/.local/bin/browse",
+      "args": [
+        "mcp"
+      ]
     }
   }
 }

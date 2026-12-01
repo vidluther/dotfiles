@@ -124,8 +124,6 @@ cask "postman"
 cask "slack@beta"
 # Native desktop client for WhatsApp
 cask "whatsapp@beta"
-# Multiplayer code editor
-cask "zed@preview"
 uv "llm"
 uv "mlx-whisper"
 uv "skillspector", source: "git+https://github.com/NVIDIA/skillspector.git"

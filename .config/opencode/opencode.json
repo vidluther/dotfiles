@@ -20,7 +20,29 @@
       "superlogical": {
         "type": "remote",
         "url": "https://www.superlogical.com/rex/community-mcp"
+      },
+      "browse": {
+        "type": "local",
+        "command": [
+          "/Users/vluther/.local/bin/browse",
+          "mcp"
+        ],
+        "cwd": "~",
+        "pool": true,
+        "environment": {
+          "OPENCODE_BROWSER_RUNTIME": "auto-update"
+        }
       }
+    },
+    "aws-mcp": {
+      "type": "local",
+      "command": [
+        "uvx",
+        "mcp-proxy-for-aws@latest",
+        "https://aws-mcp.us-east-1.api.aws/mcp",
+        "--metadata",
+        "INSTALL_SOURCE=aws-cli"
+      ]
     }
   }
 }
