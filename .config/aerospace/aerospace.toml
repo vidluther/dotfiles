@@ -1,9 +1,9 @@
 # ~/.config/aerospace/aerospace.toml
 config-version = 2
 
-# Start Chat in horizontal accordion: one expanded window at a time.
+# Start Chats in horizontal accordion: one expanded window at a time.
 after-startup-command = [
-    'layout --workspace 3-Chat --root h_accordion',
+    'layout --workspace 3-Chats --root h_accordion',
 ]
 
 # Launch at login and apply config edits when saved.
@@ -29,7 +29,7 @@ automatically-unhide-macos-hidden-apps = false
 focus-follows-mouse.enabled = false
 
 # Keep these four workspaces available even when empty.
-persistent-workspaces = ["1-Code", "2-Web", "3-Chat", "4-Personal"]
+persistent-workspaces = ["1-Code", "2-Web", "3-Chats", "4-Personal"]
 
 # No extra actions when entering or leaving shortcut modes.
 on-mode-changed = []
@@ -45,11 +45,11 @@ gaps.outer.bottom =     0
 gaps.outer.top =        0
 gaps.outer.right =      0
 
-# Work on the BenQ, Chat on the laptop; fall back to the main display.
+# Work on the BenQ, Chats on the laptop; fall back to the main display.
 [workspace-to-monitor-force-assignment]
     1-Code = ['BenQ PD2730S', 'main']
     2-Web = ['BenQ PD2730S', 'main']
-    3-Chat = ['built-in', 'Color LCD', 'main']
+    3-Chats = ['built-in', 'Color LCD', 'main']
     4-Personal = ['BenQ PD2730S', 'main']
 
 # Everyday shortcuts. "alt" means Option.
@@ -82,13 +82,13 @@ gaps.outer.right =      0
     # Switch to an activity workspace.
     alt-1 = 'workspace 1-Code'
     alt-2 = 'workspace 2-Web'
-    alt-3 = 'workspace 3-Chat'
+    alt-3 = 'workspace 3-Chats'
     alt-4 = 'workspace 4-Personal'
 
     # Send the focused window to a workspace and follow it.
     alt-shift-1 = ['move-node-to-workspace 1-Code', 'workspace 1-Code']
     alt-shift-2 = ['move-node-to-workspace 2-Web', 'workspace 2-Web']
-    alt-shift-3 = ['move-node-to-workspace 3-Chat', 'workspace 3-Chat']
+    alt-shift-3 = ['move-node-to-workspace 3-Chats', 'workspace 3-Chats']
     alt-shift-4 = ['move-node-to-workspace 4-Personal', 'workspace 4-Personal']
 
     # Return to the previous workspace, or focus the next monitor.
@@ -109,6 +109,40 @@ gaps.outer.right =      0
     alt-shift-down = ['join-with down', 'mode main']
     alt-shift-up = ['join-with up', 'mode main']
     alt-shift-right = ['join-with right', 'mode main']
+
+# Open coding and web apps on their workspaces without switching focus there.
+[[on-window-detected]]
+    if = 'test %{app-bundle-id} = com.superlogical.rex' # Rex
+    run = 'move-node-to-workspace 1-Code'
+
+[[on-window-detected]]
+    if = 'test %{app-bundle-id} = dev.zed.Zed' # Zed
+    run = 'move-node-to-workspace 1-Code'
+
+[[on-window-detected]]
+    if = 'test %{app-bundle-id} = dev.zed.Zed-Preview' # Zed Preview
+    run = 'move-node-to-workspace 1-Code'
+
+[[on-window-detected]]
+    if = 'test %{app-bundle-id} = com.google.Chrome' # Chrome
+    run = 'move-node-to-workspace 2-Web'
+
+# Open communications apps on Chats without switching focus there.
+[[on-window-detected]]
+    if = 'test %{app-bundle-id} = com.apple.MobileSMS' # Messages
+    run = 'move-node-to-workspace 3-Chats'
+
+[[on-window-detected]]
+    if = 'test %{app-bundle-id} = net.whatsapp.WhatsApp' # WhatsApp
+    run = 'move-node-to-workspace 3-Chats'
+
+[[on-window-detected]]
+    if = 'test %{app-bundle-id} = com.tinyspeck.slackmacgap' # Slack
+    run = 'move-node-to-workspace 3-Chats'
+
+[[on-window-detected]]
+    if = 'test %{app-bundle-id} = us.zoom.xos' # Zoom
+    run = 'move-node-to-workspace 3-Chats'
 
 # Float utility apps without moving them to another workspace.
 [[on-window-detected]]
@@ -132,6 +166,14 @@ gaps.outer.right =      0
     run = 'layout floating'
 
 # Open personal apps on workspace 4 without switching focus there.
+[[on-window-detected]]
+    if = 'test %{app-bundle-id} = net.mullvad.mullvadbrowseralpha' # Mullvad Browser Alpha
+    run = 'move-node-to-workspace 4-Personal'
+
+[[on-window-detected]]
+    if = 'test %{app-bundle-id} = com.kagi.kagimacOS' # Orion
+    run = 'move-node-to-workspace 4-Personal'
+
 [[on-window-detected]]
     if = 'test %{app-bundle-id} = com.fastmail.mac.Fastmail' # Fastmail
     run = 'move-node-to-workspace 4-Personal'
