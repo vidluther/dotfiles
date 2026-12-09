@@ -1,0 +1,15 @@
+[reader]
+max_width = 88
+colorful_markdown = true
+hide_link_urls = true
+
+[diff]
+wrap = true
+auto_refresh = true
+
+[outline]
+width = 36
+
+[plan]
+jump = "top"
+scrolloff = 4
