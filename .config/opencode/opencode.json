@@ -21,13 +21,17 @@
         "type": "remote",
         "url": "https://www.superlogical.com/rex/community-mcp"
       },
+      "cloudflare": {
+        "type": "remote",
+        "url": "https://mcp.cloudflare.com/mcp"
+      },
       "browse": {
         "type": "local",
         "command": [
           "/Users/vluther/.local/bin/browse",
           "mcp"
         ],
-        "cwd": "~",
+        "cwd": "/Users/vluther",
         "pool": true,
         "environment": {
           "OPENCODE_BROWSER_RUNTIME": "auto-update"
