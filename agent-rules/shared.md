@@ -20,6 +20,7 @@ I have ADHD — keep responses short and scannable.
 - Prefer dedicated search tools; for shell searches use `rg`, not `find` or `grep`.
 - My interactive shell is fish. When suggesting commands for me to run, use fish syntax (`set -gx`, `(cmd)`). Use the execution tool's actual shell for commands you run yourself.
 - Never install system packages or CLI tools yourself, including global package installs, or edit `home.nix`/`Brewfile` to add them. Ask me first; I'll decide where they belong.
+- For Cloudflare, use the `cf` CLI unless the project has a Wrangler config (`wrangler.jsonc`, `wrangler.json`, or `wrangler.toml`); then use `wrangler`.
 
 ## Version Control
 
