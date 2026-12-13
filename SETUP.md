@@ -67,33 +67,25 @@ git remote set-url origin git@github.com:vidluther/dotfiles.git
 curl -fsSL https://claude.ai/install.sh | bash
 ```
 
-### 8. Enable the Herdr workflow
+### 8. Set up Rex, Glow, and Leaf
 
-Install [Herdr](https://herdr.dev/docs/install/) using your preferred package manager. Herdr is not currently declared in this repo's Brewfile or Home Manager configuration. Install your chosen agent CLIs separately as needed.
-
-The chooser plugins require `fzf` (Brewfile), `jq` (Home Manager), and `curl`. The URL chooser uses macOS `open` and `pbcopy`; the Claude hook uses `python3`. Check these are available in the environment that launches Herdr:
+Home Manager installs Glow. Install Rex, Leaf, and GitButler separately. In a fresh fish shell, check the paths:
 
 ```fish
-command -v herdr fzf jq curl python3
-herdr plugin link ~/.config/herdr/plugins/local/agent-chooser
-herdr plugin link ~/.config/herdr/plugins/local/url-chooser
+command -v rex glow leaf but
+leaf config check
 ```
 
-Herdr plugin registration is local machine state; Stow links the plugin source, but does not register it. Run the link commands once per account.
+Stow links the [GitButler plugin](.config/rex/plugins/gitbutler/init.lua). To load it, add this once to `~/.config/rex/init.lua` on each account. Use the paths printed above for `but` and `leaf`.
 
-The repo includes Herdr's OpenCode TUI integration and Claude session hook. To install or refresh the complete integrations after installing the agent CLIs:
-
-```fish
-herdr integration install opencode
-herdr integration install claude
-herdr integration status
+```lua
+dofile(os.getenv("HOME") .. "/.config/rex/plugins/gitbutler/init.lua").setup({
+  but = os.getenv("HOME") .. "/.local/bin/but",
+  leaf = "/opt/homebrew/bin/leaf",
+})
 ```
 
-Herdr manages the generated integration files and may rewrite their registrations, including the Claude hook path. Review resulting dotfile changes after upgrades. Restart affected agent TUIs after integration updates; see [Herdr's integration guide](https://herdr.dev/docs/integrations/) for shared-server requirements.
-
-Enable Karabiner-Elements and select the profile that maps Caps Lock to Command+Control+Option+Shift (Hyper). Ghostty maps Hyper+O/U to the chooser shortcuts. These shortcuts are described in [WORKFLOW.md](WORKFLOW.md).
-
-Reload Ghostty with **Cmd+Shift+,** and Herdr with **Ctrl+B**, then **Shift+R**. Padding changes in Ghostty apply to newly opened windows/tabs.
+Open Rex and search its command palette for `GitButler`. See [Daily workflow](WORKFLOW.md) for a walkthrough.
 
 ---
 

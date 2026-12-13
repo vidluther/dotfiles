@@ -37,11 +37,5 @@ jobs:
       - name: Renovate config is valid
         run: npx --yes --package renovate -- renovate-config-validator --strict --no-global renovate.json
 
-      - name: Herdr mod tests
-        run: node --test .config/herdr-app/mods/*/*.test.mjs
-
       - name: Shell scripts
-        # herdr-agent-state.sh is generated and overwritten by Herdr.
-        run: |
-          git ls-files -z '*.sh' ':!:.claude/hooks/herdr-agent-state.sh' \
-            | xargs -0 shellcheck --severity=warning
+        run: git ls-files -z '*.sh' | xargs -0 shellcheck --severity=warning

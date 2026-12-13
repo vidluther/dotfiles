@@ -16,9 +16,3 @@ tab-inherit-working-directory = false
 split-inherit-working-directory = true
 
 custom-shader = ~/.config/ghostty/shaders/cursor_warp.glsl
-
-# Karabiner Caps Lock (Hyper) + O opens the Herdr agent chooser.
-keybind = super+ctrl+alt+shift+o=text:\x02\x0f
-
-# Karabiner Caps Lock (Hyper) + U opens URLs from the focused Herdr pane.
-keybind = super+ctrl+alt+shift+u=text:\x02O

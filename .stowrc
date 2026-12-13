@@ -12,6 +12,7 @@
 --ignore=flake.nix
 --ignore=flake.lock
 --ignore=^[.]config/git$
+--ignore=^[.]config/(herdr(-app)?|openlogi)$
 --ignore=^agent-rules$
 --ignore=^[.]github$
 --ignore=^renovate[.]json$
