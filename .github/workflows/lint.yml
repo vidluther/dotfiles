@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -25,6 +26,9 @@ jobs:
         with:
           node-version: 24
 
+      - name: ShellCheck
+        run: git ls-files -z '*.sh' | xargs -0 shellcheck --severity=warning
+
       - name: Agent rules match their source
         run: |
           bash agent-rules/build.sh
@@ -37,8 +41,13 @@ jobs:
         # Zed's settings.json is JSONC, which jq cannot parse.
         run: git ls-files -z '*.json' ':!:.config/zed/settings.json' | xargs -0 -n1 jq empty
 
+      - name: TOML files and examples parse
+        run: |
+          git ls-files -z '*.toml' '*.toml.example' | xargs -0 -n1 python3 -c '
+          import sys, tomllib
+          print(sys.argv[1], flush=True)
+          with open(sys.argv[1], "rb") as config:
+              tomllib.load(config)'
+
       - name: Renovate config is valid
         run: npx --yes --package renovate -- renovate-config-validator --strict --no-global renovate.json
-
-      - name: Shell scripts
-        run: git ls-files -z '*.sh' | xargs -0 shellcheck --severity=warning

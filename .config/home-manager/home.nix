@@ -32,6 +32,7 @@ in
     ruby
     oxlint
     oxfmt
+    shellcheck
     nil
 
     # Nerd Fonts — keep only what Ghostty and iTerm2 actually render.
