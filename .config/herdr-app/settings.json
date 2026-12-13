@@ -1,8 +1,0 @@
-{
-  "zoom": 1,
-  "sounds": {
-    "enabled": false,
-    "done": "sounds/silent.mp3"
-  },
-  "minimum_contrast": 1
-}
