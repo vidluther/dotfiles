@@ -30,6 +30,9 @@ jobs:
           bash agent-rules/build.sh
           git diff --exit-code -- .claude/claude.md .codex/AGENTS.md .config/opencode/AGENTS.md
 
+      - name: Agent rules structure and references
+        run: bash agent-rules/check.sh
+
       - name: JSON files parse
         # Zed's settings.json is JSONC, which jq cannot parse.
         run: git ls-files -z '*.json' ':!:.config/zed/settings.json' | xargs -0 -n1 jq empty
