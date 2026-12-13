@@ -1,120 +1,10 @@
 {
-  "env": {
-    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1",
-    "CLAUDE_CODE_ENABLE_CFC": "0"
-  },
+  "agentPushNotifEnabled": false,
   "attribution": {
     "commit": "",
     "pr": "",
     "sessionUrl": false
   },
-  "permissions": {
-    "defaultMode": "auto"
-  },
-  "model": "opus",
-  "deniedMcpServers": [
-    {
-      "serverUrl": "https://mcp.notion.com/*"
-    },
-    {
-      "serverUrl": "https://gmailmcp.googleapis.com/*"
-    },
-    {
-      "serverUrl": "https://drivemcp.googleapis.com/*"
-    },
-    {
-      "serverUrl": "https://calendarmcp.googleapis.com/*"
-    },
-    {
-      "serverUrl": "https://bindings.mcp.cloudflare.com/*"
-    }
-  ],
-  "hooks": {
-    "SessionStart": [
-      {
-        "matcher": "startup",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash \"$HOME/work/personal/skills/scripts/refresh-gitbutler-skill.sh\" >/dev/null 2>&1 || true",
-            "timeout": 30,
-            "async": true
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/bin/sh -c 'rex __internal session-start --agent claude --feature-session-naming=false 2>/dev/null || true'",
-            "timeout": 5
-          }
-        ]
-      }
-    ],
-    "PermissionRequest": [
-      {
-        "matcher": "ExitPlanMode",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "'/opt/homebrew/bin/leaf' hook claude # leaf-margin",
-            "timeout": 86400
-          }
-        ]
-      }
-    ]
-  },
-  "worktree": {
-    "bgIsolation": "none"
-  },
-  "statusLine": {
-    "type": "command",
-    "command": "bash ~/.claude/statusline-command.sh"
-  },
-  "enabledPlugins": {
-    "claude-md-management@claude-plugins-official": true,
-    "frontend-design@claude-plugins-official": true,
-    "playwright@claude-plugins-official": true,
-    "security-guidance@claude-plugins-official": true,
-    "skill-creator@claude-plugins-official": true,
-    "typescript-lsp@claude-plugins-official": true,
-    "cloudflare@cloudflare": true,
-    "claude-security@anthropic-plugin-directory": true
-  },
-  "extraKnownMarketplaces": {
-    "claude-plugins-official": {
-      "source": {
-        "source": "github",
-        "repo": "anthropics/claude-plugins-official"
-      }
-    },
-    "cloudflare": {
-      "source": {
-        "source": "github",
-        "repo": "cloudflare/skills"
-      }
-    }
-  },
-  "outputStyle": "Pithy",
-  "spinnerTipsEnabled": false,
-  "effortLevel": "high",
-  "modelSettings": {
-    "claude-opus-5-5": {
-      "effortLevel": "medium"
-    },
-    "claude-sonnet-5-5": {
-      "effortLevel": "medium"
-    },
-    "claude-fable-5-2": {
-      "effortLevel": "medium"
-    }
-  },
-  "tui": "fullscreen",
-  "skipWorkflowUsageWarning": true,
-  "theme": "dark-daltonized",
-  "showTurnDuration": false,
-  "agentPushNotifEnabled": false,
   "autoMode": {
     "environment": [
       "### Org-wide",
@@ -141,5 +31,145 @@
       "**Trusted repo**: The current working repository and its configured remotes",
       "**Org-specific CLIs**: None configured"
     ]
+  },
+  "deniedMcpServers": [
+    {
+      "serverUrl": "https://mcp.notion.com/*"
+    },
+    {
+      "serverUrl": "https://gmailmcp.googleapis.com/*"
+    },
+    {
+      "serverUrl": "https://drivemcp.googleapis.com/*"
+    },
+    {
+      "serverUrl": "https://calendarmcp.googleapis.com/*"
+    },
+    {
+      "serverUrl": "https://bindings.mcp.cloudflare.com/*"
+    },
+    {
+      "serverUrl": "https://api.definite.app/*"
+    },
+    {
+      "serverUrl": "https://mcp.figma.com/*"
+    },
+    {
+      "serverUrl": "https://mcp.amplitude.com/*"
+    },
+    {
+      "serverUrl": "https://mcp.eu.amplitude.com/*"
+    },
+    {
+      "serverUrl": "https://mcp.intercom.com/*"
+    }
+  ],
+  "effortLevel": "high",
+  "enabledPlugins": {
+    "cc-plugin-promos@builtin": false,
+    "cc-plugin-tips@builtin": false,
+    "cc-plugin-verbs@builtin": false,
+    "claude-md-management@claude-plugins-official": true,
+    "claude-security@anthropic-plugin-directory": true,
+    "cloudflare@cloudflare": true,
+    "code-review-anthropics@anthropic-plugin-directory": true,
+    "frontend-design@claude-plugins-official": true,
+    "playwright@claude-plugins-official": true,
+    "security-guidance@claude-plugins-official": true,
+    "skill-creator@claude-plugins-official": true,
+    "typescript-lsp@claude-plugins-official": true
+  },
+  "env": {
+    "CLAUDE_CODE_ENABLE_CFC": "0",
+    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
+  },
+  "extraKnownMarketplaces": {
+    "claude-plugins-official": {
+      "source": {
+        "repo": "anthropics/claude-plugins-official",
+        "source": "github"
+      }
+    },
+    "cloudflare": {
+      "source": {
+        "repo": "cloudflare/skills",
+        "source": "github"
+      }
+    }
+  },
+  "hooks": {
+    "PermissionRequest": [
+      {
+        "hooks": [
+          {
+            "command": "'/opt/homebrew/bin/leaf' hook claude # leaf-margin",
+            "timeout": 86400,
+            "type": "command"
+          }
+        ],
+        "matcher": "ExitPlanMode"
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "command": "\"/Applications/Poo.app/Contents/Resources/bin/poo\" hook agent-done --agent claude",
+            "timeout": 10,
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "async": true,
+            "command": "bash \"$HOME/work/personal/skills/scripts/refresh-gitbutler-skill.sh\" >/dev/null 2>&1 || true",
+            "timeout": 30,
+            "type": "command"
+          }
+        ],
+        "matcher": "startup"
+      },
+      {
+        "hooks": [
+          {
+            "command": "/bin/sh -c 'rex __internal session-start --agent claude --feature-session-naming=false 2>/dev/null || true'",
+            "timeout": 5,
+            "type": "command"
+          }
+        ]
+      }
+    ]
+  },
+  "model": "opus",
+  "modelSettings": {
+    "claude-fable-5-2": {
+      "effortLevel": "medium"
+    },
+    "claude-opus-5-5": {
+      "effortLevel": "medium"
+    },
+    "claude-sonnet-5-5": {
+      "effortLevel": "medium"
+    }
+  },
+  "outputStyle": "Pithy",
+  "permissions": {
+    "defaultMode": "auto"
+  },
+  "showTurnDuration": false,
+  "skipWorkflowUsageWarning": true,
+  "spinnerTipsEnabled": false,
+  "statusLine": {
+    "command": "bash ~/.claude/statusline-command.sh",
+    "type": "command"
+  },
+  "theme": "dark-daltonized",
+  "tui": "fullscreen",
+  "worktree": {
+    "bgIsolation": "none"
   }
 }

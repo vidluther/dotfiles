@@ -32,6 +32,7 @@ in
     ruby
     oxlint
     oxfmt
+    shellcheck
     nil
 
     # Nerd Fonts — keep only what Ghostty and iTerm2 actually render.
@@ -167,12 +168,6 @@ in
         format = "[ $path ]($style)";
         truncation_length = 3;
         truncation_symbol = ".../";
-        substitutions = {
-          Documents = "󰈙 ";
-          Downloads = " ";
-          Music = " ";
-          Pictures = " ";
-        };
       };
 
       git_branch = {

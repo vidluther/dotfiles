@@ -1,7 +1,7 @@
 {
   "$schema": "https://opencode.ai/v2/cli.json",
   "theme": {
-    "name": "nightowl",
+    "name": "opencode",
     "mode": "system"
   },
   "session": {
@@ -12,26 +12,35 @@
     "sidebar": "hide",
     "markdown": "rendered",
     "image_preview": true,
-    "new_location": "inherit"
+    "new_location": "inherit",
+    "thinking": "hide",
+    "footer_cost": true,
+    "permissions": "prompt"
   },
   "tabs": {
     "mode": "on",
     "scope": "cwd",
-    "layout": "horizontal",
+    "layout": "vertical",
     "indicators": "numbers"
   },
   "diffs": {
     "source": "working",
-    "tree": true,
+    "tree": false,
     "single": false,
     "view": "auto",
-    "fullscreen": false
+    "fullscreen": false,
+    "wrap": "word"
   },
   "animations": true,
   "scroll": {
     "acceleration": true
   },
   "terminal": {
-    "title": true
+    "title": true,
+    "copy": "select"
+  },
+  "prompt": {
+    "paste": "full",
+    "image_preview": true
   }
 }

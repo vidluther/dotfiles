@@ -159,6 +159,19 @@ git remote set-url origin git@github.com:vidluther/skills.git
 
 ---
 
+## Checking changes
+
+GitHub Actions runs [Lint](.github/workflows/lint.yml) on pull requests and pushes to `main`. It checks shell scripts, generated agent rules, JSON, TOML, and Renovate settings. [Nix](.github/workflows/nix.yml) runs on changes to the flake, Home Manager, or its workflow. It builds both account profiles on macOS and checks the generated fish scripts. Both workflows can also be started from the Actions tab.
+
+From the repo root, run the shell and Home Manager checks locally without switching profiles:
+
+```fish
+git ls-files -z '*.sh' | xargs -0 shellcheck --severity=warning
+nix flake check --no-update-lock-file
+nix build --no-update-lock-file --no-link .#homeConfigurations.vluther.activationPackage
+nix build --impure --no-update-lock-file --no-link .#homeConfigurations.current.activationPackage
+```
+
 ## Keeping Things Up to Date
 
 ### Nix & Home Manager

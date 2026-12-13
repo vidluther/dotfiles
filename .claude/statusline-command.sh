@@ -1,7 +1,7 @@
 #!/bin/bash
 set -f
 # Claude Code statusLine — starship-themed, single line, width-aware.
-#  opus-4-7·high │ ✍ 76% │ workspace  main* │ ✎ session │  12m │ ◇ concise │ ◐ thinking
+#  Opus 5.5·medium │ ✍ 76% │ workspace  main* │ ✎ session │  12m │ ◇ concise │ ◐ thinking
 #
 # Drops segments in this order on narrow terminals:
 #   session name → duration → style/effort → thinking → git dirty marker
@@ -127,20 +127,27 @@ if [ -n "$session_start" ] && [ "$session_start" != "null" ]; then
 fi
 
 # ── Thinking flag, output style, effort ─────────────────────────
-# Output style can change mid-session, so prefer the stdin payload and fall back
-# to settings.json. Effort level isn't in the payload — settings.json only.
+# Effort, thinking and output style can change mid-session, so prefer the stdin
+# payload and fall back to settings.json. The payload omits `effort` when the
+# model doesn't support it.
 thinking_on=false
 output_style=$(echo "$input" | jq -r '.output_style.name // empty' 2>/dev/null)
-effort=""
+effort=$(echo "$input" | jq -r '.effort.level // empty' 2>/dev/null)
+payload_thinking=$(echo "$input" | jq -r '.thinking.enabled // empty' 2>/dev/null)
+model_id=$(echo "$input" | jq -r '.model.id // empty' 2>/dev/null)
 settings_path="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json"
 if [ -f "$settings_path" ]; then
     # IFS=tab, not the default — style names may contain spaces.
-    IFS=$'\t' read -r thinking_val settings_style effort <<<"$(jq -r '[(.alwaysThinkingEnabled // false), (.outputStyle // "-"), (.effortLevel // "-")] | @tsv' "$settings_path" 2>/dev/null)"
+    # Saved effort lives per model under modelSettings; current models ignore a
+    # top-level effortLevel in user settings.
+    IFS=$'\t' read -r thinking_val settings_style settings_effort <<<"$(jq -r --arg m "$model_id" '[(.alwaysThinkingEnabled // false), (.outputStyle // "-"), (.modelSettings[$m].effortLevel // "-")] | @tsv' "$settings_path" 2>/dev/null)"
     [ "$thinking_val" = "true" ] && thinking_on=true
     [ -z "$output_style" ] && [ "$settings_style" != "-" ] && output_style="$settings_style"
-    [ "$effort" = "-" ] && effort=""
-    effort=$(printf "%s" "$effort" | tr '[:upper:]' '[:lower:]')
+    [ -z "$effort" ] && [ "$settings_effort" != "-" ] && effort="$settings_effort"
 fi
+[ "$payload_thinking" = "true" ] && thinking_on=true
+[ "$payload_thinking" = "false" ] && thinking_on=false
+effort=$(printf "%s" "$effort" | tr '[:upper:]' '[:lower:]')
 
 # ── Build line 1 with progressive drop ──────────────────────────
 seg_model="${accent} ${model_name}${reset}"
