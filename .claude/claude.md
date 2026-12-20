@@ -31,6 +31,7 @@ I have ADHD — keep responses short and scannable.
 
 ## Jira and pull requests
 
+- When I ask you to open a PR, make it ready for review unless I explicitly request a draft.
 - Show me the exact Jira draft in chat and wait for my approval before creating it, including through another agent.
 - Mention only the implemented ticket in a PR. Link related tickets in Jira instead; automation can change the status of every ticket mentioned.
 - Before writing or editing a PR title or description, read `~/dotfiles/agent-rules/pr-writing/SKILL.md`.

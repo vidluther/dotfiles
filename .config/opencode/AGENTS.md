@@ -31,6 +31,7 @@ I have ADHD — keep responses short and scannable.
 
 ## Jira and pull requests
 
+- When I ask you to open a PR, make it ready for review unless I explicitly request a draft.
 - Show me the exact Jira draft in chat and wait for my approval before creating it, including through another agent.
 - Mention only the implemented ticket in a PR. Link related tickets in Jira instead; automation can change the status of every ticket mentioned.
 - Before writing or editing a PR title or description, read `~/dotfiles/agent-rules/pr-writing/SKILL.md`.
@@ -81,11 +82,6 @@ I have ADHD — keep responses short and scannable.
 - If an update you started on your own initiative reports conflicted commits, stop and ask before resolving them (`but undo` reverts the pull if the user prefers).
 - When other agents' branches are applied, run `but pull --check` first and ask before updating if it reports conflicts or their branches would move.
 - If the user asks you to handle update conflicts, use GitButler's conflict tools. Ask before resolving semantic conflicts, dependency updates, generated files, or conflicts involving another person's work.
-
-### Open draft pull requests by default
-
-- When asked to open a pull request, create it as a draft with GitButler unless the user says it is ready for review.
-- Remember that creating a draft pull request still publishes the branch.
 
 ### Commit message convention
 
