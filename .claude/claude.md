@@ -31,6 +31,7 @@ I have ADHD — keep responses short and scannable.
 
 ## Jira and pull requests
 
+- When I ask you to open a PR, make it ready for review unless I explicitly request a draft.
 - Show me the exact Jira draft in chat and wait for my approval before creating it, including through another agent.
 - Mention only the implemented ticket in a PR. Link related tickets in Jira instead; automation can change the status of every ticket mentioned.
 - Before writing or editing a PR title or description, read `~/dotfiles/agent-rules/pr-writing/SKILL.md`.
@@ -39,3 +40,7 @@ I have ADHD — keep responses short and scannable.
 
 - `~/.claude/` (settings, CLAUDE.md, rules, skills, output styles, statusline) is symlinked from `~/dotfiles/.claude/`. Edits land in that repository.
 - Individual skills and `rules/gitbutler.md` may link onward to other repositories (most link to `~/work/personal/skills`, managed by its `setup.sh`). Check symlink targets and edit the source file.
+
+## Repo agent instructions
+
+- Put a repo's agent instructions in `AGENTS.md` only. Don't add a `CLAUDE.md` that points to it; Claude Code reads `AGENTS.md` when no `CLAUDE.md` exists.

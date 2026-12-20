@@ -20,7 +20,7 @@
   "tabs": {
     "mode": "on",
     "scope": "cwd",
-    "layout": "vertical",
+    "layout": "horizontal",
     "indicators": "numbers"
   },
   "diffs": {
