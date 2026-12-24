@@ -98,18 +98,6 @@
     }
   },
   "hooks": {
-    "PermissionRequest": [
-      {
-        "hooks": [
-          {
-            "command": "'/opt/homebrew/bin/leaf' hook claude # leaf-margin",
-            "timeout": 86400,
-            "type": "command"
-          }
-        ],
-        "matcher": "ExitPlanMode"
-      }
-    ],
     "SessionEnd": [
       {
         "hooks": [

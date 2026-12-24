@@ -8,11 +8,11 @@ Open a tab for the project and run the coding agent, shell, and development serv
 
 To review changes, focus a pane in the repository and search the Rex command palette for `GitButler`:
 
-- **Workspace Status & Diff…** opens a picker. Choose all uncommitted changes, a file, a branch, or a commit to see the diff in Leaf.
+- **Workspace Status & Diff…** opens a picker. Choose all uncommitted changes, a file, a branch, or a commit to see the diff. Press `q` to close it.
 - **Open TUI** opens GitButler in a split or focuses an existing GitButler pane. Choose **Open TUI (Popover)** for a temporary view over the window.
 - **Open Desktop GUI** opens the repository in the GitButler desktop app.
 
-If those commands are missing, [load the plugin in Rex](SETUP.md#8-set-up-rex-glow-and-leaf). To go straight to the working changes from a shell, run `leaf diff`.
+If those commands are missing, [load the plugin in Rex](SETUP.md#8-set-up-rex-and-glow). To go straight to the working changes from a shell, run `but diff`.
 
 ## Read Markdown
 
@@ -23,13 +23,7 @@ glow README.md
 glow -p SETUP.md
 ```
 
-`-p` opens a pager so you can scroll through a long file. For an outline, search, and bookmarks, open the file in Leaf instead:
-
-```fish
-leaf SETUP.md
-```
-
-Press **t** for the outline or **f** to search. [Leaf settings](.config/leaf/config.toml) also control how diffs wrap and refresh.
+`-p` opens a pager so you can scroll through a long file.
 
 ## Ghostty appearance and configuration
 
