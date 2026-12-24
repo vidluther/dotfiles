@@ -12,6 +12,15 @@ To review changes, focus a pane in the repository and search the Rex command pal
 - **Open TUI** opens GitButler in a split or focuses an existing GitButler pane. Choose **Open TUI (Popover)** for a temporary view over the window.
 - **Open Desktop GUI** opens the repository in the GitButler desktop app.
 
+For a view that stays open beside your panes, use the side panel. It follows the focused terminal's folder and refreshes as files change:
+
+| Shortcut | Panel |
+| --- | --- |
+| `Option+Command+E` | **Files**: folder tree with Git marks. Markdown opens in Glow, other files in the Rex viewer. |
+| `Option+Command+G` | **Changes**: uncommitted files with their diffs. `Enter` opens the file. `C` commits everything, or opens GitButler in a GitButler workspace. |
+
+Press the same shortcut again to close the panel, or `Tab` inside it to switch between the two.
+
 If those commands are missing, [load the plugin in Rex](SETUP.md#8-set-up-rex-and-glow). To go straight to the working changes from a shell, run `but diff`.
 
 ## Read Markdown

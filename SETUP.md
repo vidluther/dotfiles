@@ -83,6 +83,12 @@ dofile(os.getenv("HOME") .. "/.config/rex/plugins/gitbutler/init.lua").setup({
 })
 ```
 
+On Rex Server 1.1 or later, add the [Files and Changes panel](.config/rex/plugins/panel/init.lua) too, then run `rex config reload`:
+
+```lua
+dofile(os.getenv("HOME") .. "/.config/rex/plugins/panel/init.lua").setup()
+```
+
 Open Rex and search its command palette for `GitButler`. See [Daily workflow](WORKFLOW.md) for a walkthrough.
 
 ---

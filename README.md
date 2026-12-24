@@ -21,6 +21,7 @@ For a quick Markdown preview, I run `glow README.md`.
 | [`Brewfile`](Brewfile) | Homebrew packages, apps, fonts, and other Bundle-managed tools. |
 | [`.stowrc`](.stowrc) | Links repo-managed dotfiles into `$HOME`; excludes documentation and Home Manager's Git config. |
 | [`.config/rex/plugins/gitbutler/`](.config/rex/plugins/gitbutler/) | GitButler commands for the Rex palette. [Setup](SETUP.md#8-set-up-rex-and-glow) covers loading the plugin. |
+| [`.config/rex/plugins/panel/`](.config/rex/plugins/panel/) | Files and Changes side panel for Rex. Needs Rex Server 1.1. |
 | [`.config/ghostty/`](.config/ghostty/) | Menlo font, GitHub Dark Colorblind theme, spacing, and cursor-warp shader. |
 | [`.config/karabiner/`](.config/karabiner/) | Caps Lock → Command+Control+Option+Shift (Hyper). |
 | [`.config/opencode/`](.config/opencode/) | OpenCode settings, agents, commands, and instructions. |
