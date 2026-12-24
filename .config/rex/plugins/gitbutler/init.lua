@@ -1,7 +1,7 @@
 -- GitButler (but) integration for Rex:
 --   - GitButler: Open TUI (split pane, or focuses an existing `but tui` pane)
 --   - GitButler: Open TUI (Popover) (floating layer over the window)
---   - GitButler: Workspace Status & Diff… (palette picker over branches, commits, and files → opens in Leaf Diff)
+--   - GitButler: Workspace Status & Diff… (palette picker over branches, commits, and files → opens in `but diff`)
 --   - GitButler: Open Desktop GUI (`but gui` in the focused pane's repo)
 --
 -- Loaded from ~/.config/rex/init.lua:
@@ -24,7 +24,6 @@ local DEFAULT_PATH = table.concat({
 function M.setup(opts)
   opts = opts or {}
   local but_bin = opts.but or "/Users/vluther/.local/bin/but"
-  local leaf_bin = opts.leaf or "/opt/homebrew/bin/leaf"
   local env = { PATH = opts.path or DEFAULT_PATH }
 
   local function file_path(url)
@@ -76,6 +75,11 @@ function M.setup(opts)
       layout = { block = { flavor = SHELL, label = label, options = options } },
     }
     if err ~= nil then error("gitbutler: couldn't open the popover: " .. tostring(err), 0) end
+  end
+
+  -- `but diff` in a pager, which `q` closes along with its pane.
+  local function diff_command(target)
+    return { "/bin/sh", "-c", 'CLICOLOR_FORCE=1 "$0" diff "$@" 2>&1 | less -R', but_bin, target }
   end
 
   local function find_but_tui(ctx)
@@ -152,9 +156,9 @@ function M.setup(opts)
   rex.action{
     name = "but_status",
     title = "GitButler: Workspace Status & Diff…",
-    description = "Inspect applied GitButler branches, commits, and uncommitted changes in the palette and open any item in Leaf Diff.",
+    description = "Inspect applied GitButler branches, commits, and uncommitted changes in the palette and open the diff of any item.",
     category = "GitButler",
-    keywords = "gitbutler but status branches commits uncommitted diff leaf review stack",
+    keywords = "gitbutler but status branches commits uncommitted diff review stack",
     run = function(ctx)
       if type(rex.ui) ~= "table" or type(rex.ui.pick) ~= "function" then
         open_split(ctx, "but tui", { but_bin, "tui" }, cwd(ctx))
@@ -175,14 +179,13 @@ function M.setup(opts)
         items[#items + 1] = {
           id = all_id,
           title = string.format("All uncommitted changes (%d %s)", #uncommitted, #uncommitted == 1 and "file" or "files"),
-          subtitle = "Open working tree diff in Leaf",
+          subtitle = "Open working tree diff",
           icon = "code",
           detail = "working",
         }
-        actions[all_id] = { label = "diff", args = { leaf_bin, "diff" } }
+        actions[all_id] = { label = "diff", args = diff_command() }
       end
 
-      local base_sha = type(status.mergeBase) == "table" and status.mergeBase.commitId or nil
       local stacks = type(status.stacks) == "table" and status.stacks or {}
       for _, stack in ipairs(stacks) do
         local branches = type(stack.branches) == "table" and stack.branches or {}
@@ -197,11 +200,7 @@ function M.setup(opts)
             icon = "branch",
             detail = branch.cliId or "",
           }
-          if base_sha ~= nil and base_sha ~= "" then
-            actions[bid] = { label = bname, args = { leaf_bin, "diff", "--range", base_sha .. ".." .. bname } }
-          else
-            actions[bid] = { label = bname, args = { leaf_bin, "diff", "--branch" } }
-          end
+          actions[bid] = { label = bname, args = diff_command(branch.cliId or bname) }
 
           for _, commit in ipairs(commits) do
             local sha = commit.commitId or ""
@@ -216,7 +215,7 @@ function M.setup(opts)
               }
               actions[cid] = {
                 label = sha:sub(1, 7),
-                args = { leaf_bin, "diff", "--range", sha .. "~1.." .. sha },
+                args = diff_command(commit.cliId or sha),
               }
             end
           end
@@ -236,7 +235,7 @@ function M.setup(opts)
           }
           actions[fid] = {
             label = path:match("([^/]+)$") or "diff",
-            args = { leaf_bin, "diff", "--", path },
+            args = diff_command(change.cliId or path),
           }
         end
       end

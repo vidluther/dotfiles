@@ -67,22 +67,26 @@ git remote set-url origin git@github.com:vidluther/dotfiles.git
 curl -fsSL https://claude.ai/install.sh | bash
 ```
 
-### 8. Set up Rex, Glow, and Leaf
+### 8. Set up Rex and Glow
 
-Home Manager installs Glow. Install Rex, Leaf, and GitButler separately. In a fresh fish shell, check the paths:
+Home Manager installs Glow. Install Rex and GitButler separately. In a fresh fish shell, check the paths:
 
 ```fish
-command -v rex glow leaf but
-leaf config check
+command -v rex glow but
 ```
 
-Stow links the [GitButler plugin](.config/rex/plugins/gitbutler/init.lua). To load it, add this once to `~/.config/rex/init.lua` on each account. Use the paths printed above for `but` and `leaf`.
+Stow links the [GitButler plugin](.config/rex/plugins/gitbutler/init.lua). To load it, add this once to `~/.config/rex/init.lua` on each account. Use the path printed above for `but`.
 
 ```lua
 dofile(os.getenv("HOME") .. "/.config/rex/plugins/gitbutler/init.lua").setup({
   but = os.getenv("HOME") .. "/.local/bin/but",
-  leaf = "/opt/homebrew/bin/leaf",
 })
+```
+
+On Rex Server 1.1 or later, add the [Files and Changes panel](.config/rex/plugins/panel/init.lua) too, then run `rex config reload`:
+
+```lua
+dofile(os.getenv("HOME") .. "/.config/rex/plugins/panel/init.lua").setup()
 ```
 
 Open Rex and search its command palette for `GitButler`. See [Daily workflow](WORKFLOW.md) for a walkthrough.
