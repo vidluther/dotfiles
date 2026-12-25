@@ -12,10 +12,12 @@ local MAX_PER_FOLDER = 500
 local MAX_DIFF_LINES = 5000
 local MAX_LINE = 1000
 local MAX_BYTES = 400000
+local HEADER = 3 -- rows above the list
 
 local settings = rex.settings or {}
 local BUT = settings.but or "but"
 local GLOW = settings.glow or "glow"
+local TERMINAL_BROWSER = settings.terminal_browser or "terminal-browser"
 
 -- Reads must not write under .git (index refresh, fsmonitor cookie).
 local READ = { "git", "--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "diff.autoRefreshIndex=false" }
@@ -29,10 +31,14 @@ local yellow = style{ fg = "yellow" }
 local blue = style{ fg = "blue" }
 local cyan = style{ fg = "cyan" }
 local tab_on = style{ bold = true, reverse = true }
+local menu_style = style{ bg = { light = 252, dark = 239 } }
+local menu_selected = style{ reverse = true, bold = true }
 local selected_style = style{ bg = { light = 254, dark = 237 }, bold = true }
 local MARK = { A = green, M = yellow, D = red, U = red }
 
 local live = setmetatable({}, { __mode = "v" })
+
+local function is_html(path) return path:lower():match("%.html?$") ~= nil end
 
 local function clean(text)
   return (text:gsub("\t", "    "):gsub("%c", ""))
@@ -102,17 +108,18 @@ end
 -- Follows the focused terminal once it has kept focus for DWELL seconds. With
 -- focus following the mouse, the pointer crosses other panes on its way here.
 local function follow(self, spot)
-  local blocks, preview, c = spot.blocks, self.state.preview, self.cache
+  local blocks, c = spot.blocks, self.cache
+  local function opened_here(id) return id == self.state.preview or id == self.state.browser end
   local anchor = self.state.anchor or self.options.anchor
   if not is_terminal(blocks[anchor or ""]) then anchor = nil end
   local focused = spot.focused
-  if focused == preview or not is_terminal(blocks[focused or ""]) then focused = nil end
+  if opened_here(focused) or not is_terminal(blocks[focused or ""]) then focused = nil end
 
   if anchor == nil then
     anchor = focused
     for _, block in ipairs(blocks) do
       if anchor then break end
-      if is_terminal(block) and block.block_id ~= preview then anchor = block.block_id end
+      if is_terminal(block) and not opened_here(block.block_id) then anchor = block.block_id end
     end
   elseif focused == nil or focused == anchor then
     c.next_anchor = nil
@@ -470,6 +477,53 @@ local function preview(self, path)
   end
 end
 
+-- The terminal-browser instance running in a pane, matched by its tty.
+local function browser_key(id)
+  local info = rex.block.call(TERMINAL, "process", { block_id = id })
+  local child = type(info) == "table" and info.child
+  if type(child) ~= "table" or child.pid == nil then return nil end
+  local ps = rex.exec({ "/bin/ps", "-o", "tty=", "-p", tostring(child.pid) }, { timeout = 5 })
+  local tty = ps and ps.ok and ps.stdout:match("%S+")
+  if not tty then return nil end
+  local listed = rex.exec({ TERMINAL_BROWSER, "ls", "--all", "--json" }, { timeout = 10 })
+  if listed == nil or not listed.ok then return nil end
+  local ok, found = pcall(rex.json.decode, listed.stdout)
+  for _, browser in ipairs(ok and type(found) == "table" and found.browsers or {}) do
+    if browser.tty == "/dev/" .. tty then return browser.key end
+  end
+  return nil
+end
+
+-- Shows an HTML file in the browser pane, as a new tab if that pane is open.
+local function browse(self, path)
+  local spot = place(self)
+  if spot == nil then return end
+  local old = spot.blocks[self.state.browser or ""]
+  if old then
+    local key = browser_key(old.block_id)
+    local r = key and rex.exec({ TERMINAL_BROWSER, "new-tab", "--browser", key, path }, { timeout = 10 })
+    if r and r.ok then return end
+  end
+  local id = split(self, {
+    flavor = SHELL,
+    label = "browser",
+    options = { command = { TERMINAL_BROWSER, "open", path }, cwd = path:match("^(.*)/[^/]*$") },
+  }, false)
+  if id then self.state.browser = id end
+end
+
+local function browse_outside(self, path)
+  local r, err = rex.exec({ "/usr/bin/open", path }, { timeout = 10 })
+  if r == nil or not r.ok then self.cache.note = clean(r and r.stderr or tostring(err)) end
+end
+
+local MENU = {
+  { "Terminal browser", browse },
+  { "Default browser", browse_outside },
+  { "View source", preview },
+}
+local MENU_WIDTH = 20
+
 local function commit(self)
   local c = self.cache
   local root, info = c.root, c.info
@@ -577,12 +631,71 @@ end
 local function show(self, mode)
   if self.state.mode == mode then return end
   self.state.mode = mode
-  self.cache.list, self.cache.note = nil, nil
+  self.cache.list, self.cache.note, self.cache.menu = nil, nil, nil
   self:set_title(mode == "files" and "Files" or "Changes")
   refresh(self)
 end
 
+-- The menu for an HTML file ---------------------------------------------------
+
+local function close_menu(self)
+  self.cache.menu = nil
+  self:redraw()
+end
+
+-- x and y are the block's cell to open at. Without them it opens by the row.
+local function open_menu(self, x, y)
+  local row = current(self)
+  if self.state.mode ~= "files" or row == nil or row.dir or not is_html(row.path) then return end
+  self.cache.menu = { path = row.path, x = x, y = y, selected = 1 }
+  self:redraw()
+end
+
+local function choose(self, i)
+  local path = self.cache.menu.path
+  close_menu(self)
+  MENU[i][2](self, path)
+  self:redraw()
+end
+
+local MENU_KEYS = {
+  enter = function(self) choose(self, self.cache.menu.selected) end,
+}
+for key, by in pairs{ j = 1, down = 1, k = -1, up = -1 } do
+  MENU_KEYS[key] = function(self)
+    local menu = self.cache.menu
+    menu.selected = (menu.selected - 1 + by) % #MENU + 1
+    self:redraw()
+  end
+end
+
+-- The menu item at a cell of the block.
+local function menu_at(menu, x, y)
+  local i = y - (menu.top or y)
+  if menu.left and x >= menu.left and x < menu.left + MENU_WIDTH and MENU[i] then return i end
+  return nil
+end
+
 -- Drawing --------------------------------------------------------------------
+
+local function draw_menu(self, frame)
+  local c, menu = self.cache, self.cache.menu
+  if menu.y == nil then
+    menu.x, menu.y = 5, HEADER + 1
+    local row = index_of(c.tree, menu.path)
+    for y = 1, frame.height do
+      if row and c.list and c.list:at(1, HEADER + y) == row then menu.y = HEADER + y end
+    end
+  end
+  menu.left = clamp(menu.x, 1, math.max(1, frame.width - MENU_WIDTH + 1))
+  -- The row above the first item. The menu goes above the pointer if there's no room below.
+  menu.top = menu.y
+  if menu.y - HEADER + #MENU > frame.height then menu.top = math.max(HEADER, menu.y - #MENU - 1) end
+  for i, item in ipairs(MENU) do
+    local label = rex.text.pad(" " .. item[1], MENU_WIDTH)
+    frame:print(menu.left, menu.top - HEADER + i, (i == menu.selected and menu_selected or menu_style)(label))
+  end
+end
 
 local function draw_header(self, frame)
   local c, mode = self.cache, self.state.mode
@@ -721,8 +834,6 @@ local function start(self)
   self:every(POLL, function() refresh(self) end)
 end
 
-local HEADER = 3
-
 local T = {
   name = "dotfiles.panel.side",
   title = "Files and Changes",
@@ -739,6 +850,10 @@ function T.draw(self, frame)
   draw_header(self, head)
   if c.note then
     foot:print(1, 1, yellow(rex.text.truncate(c.note, foot.width)))
+  elseif c.menu then
+    foot:hints{ { key = "enter", label = "choose" }, { key = "esc", label = "cancel" } }
+  elseif self.state.mode == "files" and is_html(self.state.row or "") then
+    foot:hints{ { key = "enter", label = "source" }, { key = "o", label = "open in…" }, { key = "tab", label = "changes" } }
   elseif self.state.mode == "files" then
     foot:hints{ { key = "enter", label = "open" }, { key = "tab", label = "changes" }, { key = "q", label = "close" } }
   else
@@ -749,6 +864,7 @@ function T.draw(self, frame)
     }
   end
   if self.state.mode == "files" then draw_files(self, body) else draw_changes(self, body) end
+  if c.menu then draw_menu(self, body) end
 end
 
 local function top_row(self) select_row(self, 1) end
@@ -774,23 +890,40 @@ T.keys = {
   l = unfold,
   right = unfold,
   enter = activate,
+  o = function(self) open_menu(self) end,
+  escape = function() end,
   c = function(self) if self.state.mode == "changes" then commit(self) end end,
   r = function(self) self.cache.note = nil refresh(self, true) end,
   tab = function(self) show(self, self.state.mode == "files" and "changes" or "files") end,
   q = function(self) self:close() end,
 }
 
+-- While the menu is open, keys work the menu, and any other key closes it.
+for key, run in pairs(T.keys) do
+  T.keys[key] = function(self)
+    if self.cache.menu then (MENU_KEYS[key] or close_menu)(self) else run(self) end
+  end
+end
+
 T.on = {
   mouse = function(self, ev)
     local c = self.cache
     local y = ev.y - HEADER
     local in_diff = self.state.mode == "changes" and c.diff_top and y > c.diff_top
+    if c.menu and (ev.kind == "press" or ev.kind == "wheel") then
+      local i = ev.kind == "press" and menu_at(c.menu, ev.x, ev.y)
+      if i then choose(self, i) return end
+      close_menu(self)
+      if ev.button ~= "right" then return end
+    end
     if ev.kind == "wheel" then
       if in_diff then scroll_diff(self, ev.dy * 3)
       elseif c.list then c.list:scroll(ev.dy * 3) self:redraw() end
       return
     end
-    if ev.kind ~= "press" or ev.button ~= "left" then return end
+    local mods = ev.mods or ""
+    local secondary = ev.button == "right" or (ev.button == "left" and mods:find("ctrl", 1, true) ~= nil)
+    if ev.kind ~= "press" or not (secondary or ev.button == "left") then return end
     if ev.y == 1 and c.tab_split and ev.x < (c.tab_end or 0) then
       show(self, ev.x < c.tab_split and "files" or "changes")
       return
@@ -800,7 +933,12 @@ T.on = {
     local i = c.list:at(ev.x, ev.y)
     if i == nil then return end
     select_row(self, i)
-    if self.state.mode == "files" then activate(self) end
+    if self.state.mode ~= "files" then return end
+    if secondary then open_menu(self, ev.x, ev.y) return end
+    local row = current(self)
+    -- Rex doesn't tell blocks about Command, so Option is the shortcut.
+    if row and not row.dir and is_html(row.path) and mods:find("alt", 1, true) then browse(self, row.path)
+    else activate(self) end
   end,
 }
 
