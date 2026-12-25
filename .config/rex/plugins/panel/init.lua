@@ -21,6 +21,7 @@ function M.setup(opts)
     settings = {
       but = opts.but or (home .. "/.local/bin/but"),
       glow = opts.glow or "glow",
+      terminal_browser = opts.terminal_browser or (home .. "/.local/bin/terminal-browser"),
     },
   }
 

@@ -21,6 +21,8 @@ For a view that stays open beside your panes, use the side panel. It follows the
 
 Press the same shortcut again to close the panel, or `Tab` inside it to switch between the two.
 
+For an HTML file in **Files**, right-click it or press `o` to choose the terminal browser, the default browser, or its source. `Option`-click opens it straight in the terminal browser, in a pane that later files reuse as tabs.
+
 If those commands are missing, [load the plugin in Rex](SETUP.md#8-set-up-rex-and-glow). To go straight to the working changes from a shell, run `but diff`.
 
 ## Read Markdown
