@@ -81,14 +81,10 @@ brew "yazi"
 brew "mongodb/brew/mongodb-community", trusted: true
 # Ookla Speedtest
 brew "teamookla/speedtest/speedtest", trusted: true
-# Command-line interface for 1Password
-cask "1password-cli"
 # Tiling window manager
 cask "aerospace"
 # Visualise and analyse Claude Code session executions
 cask "claude-devtools"
-# OpenAI's coding agent that runs in your terminal
-cask "codex"
 # Voice and text chat software
 cask "discord@ptb"
 # Email client
