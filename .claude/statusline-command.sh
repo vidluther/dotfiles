@@ -1,205 +1,125 @@
 #!/bin/bash
-set -f
-# Claude Code statusLine — starship-themed, single line, width-aware.
-#  Opus 5.5·medium │ ✍ 76% │ workspace  main* │ ✎ session │  12m │ ◇ concise │ ◐ thinking
+# Claude Code statusLine: starship-themed, single line, width-aware.
+#  Opus 5.6·medium │ ctx 42% │ 5h 30% │ dotfiles main* │ ✎ session │ 12m │ ◇ pithy │ ◐ thinking
 #
 # Drops segments in this order on narrow terminals:
-#   session name → duration → style/effort → thinking → git dirty marker
+#   session name → duration → style → thinking → 5h limit → git dirty marker
+#
+# Speed: one jq call, one git call, bash builtins for the rest. Must stay
+# compatible with macOS bash 3.2 (always brace ${vars} next to non-ASCII text).
+set -f
 
-input=$(cat)
-if [ -z "$input" ]; then
+# ── Input ───────────────────────────────────────────────────────
+# Joined with \x1f because `read` collapses empty fields for whitespace separators.
+IFS=$'\x1f' read -r model effort ctx_pct limit_pct cwd session duration_ms style thinking < <(
+    jq -r '[
+        .model.display_name // "Claude",
+        .effort.level // "",
+        (.context_window.used_percentage // 0 | floor),
+        (.rate_limits.five_hour.used_percentage // "" | if type == "number" then floor else . end),
+        .workspace.current_dir // .cwd // "",
+        .session_name // "",
+        (.cost.total_duration_ms // 0 | floor),
+        (.output_style.name // "" | ascii_downcase),
+        .thinking.enabled // false
+    ] | map(tostring | gsub("[[:cntrl:]]"; " ")) | join("\u001f")' 2>/dev/null
+)
+
+if [ -z "$model" ]; then
     printf "Claude"
     exit 0
 fi
+[ -z "$cwd" ] && cwd=$PWD
 
 # ── Palette: GitHub theme, matching the Starship prompt in home.nix ─
-accent='\033[38;2;31;111;235m'    # #1f6feb  starship accent block
-git_green='\033[38;2;63;185;80m'  # #3fb950  starship git_branch fg
-warn='\033[38;2;247;129;102m'     # #f78166  starship git_status fg
-info='\033[38;2;121;192;255m'     # #79c0ff  starship time fg
-white='\033[38;2;255;255;255m'    # starship directory fg
-red='\033[38;2;255;85;85m'
-yellow='\033[38;2;230;200;0m'
-orange='\033[38;2;255;176;85m'
-green='\033[38;2;0;175;80m'
-magenta='\033[38;2;180;140;255m'
-dim='\033[2m'
-reset='\033[0m'
+accent=$'\033[38;2;31;111;235m'    # #1f6feb  starship accent block
+git_green=$'\033[38;2;63;185;80m'  # #3fb950  starship git_branch fg
+warn=$'\033[38;2;247;129;102m'     # #f78166  starship git_status fg
+info=$'\033[38;2;121;192;255m'     # #79c0ff  starship time fg
+white=$'\033[38;2;255;255;255m'    # starship directory fg
+red=$'\033[38;2;255;85;85m'
+yellow=$'\033[38;2;230;200;0m'
+orange=$'\033[38;2;255;176;85m'
+green=$'\033[38;2;0;175;80m'
+magenta=$'\033[38;2;180;140;255m'
+dim=$'\033[2m'
+reset=$'\033[0m'
 
-sep=" ${dim}│${reset} "
-
-# ── Helpers ─────────────────────────────────────────────────────
-# Visible column width after rendering ANSI escapes.
-# - printf %b expands literal `\033[...m` into real ESC sequences.
-# - sed strips them.
-# - ${#stripped} counts characters.
-visible_len() {
-    local rendered stripped
-    rendered=$(printf "%b" "$1")
-    stripped=$(printf "%s" "$rendered" | sed $'s/\E\\[[0-9;]*[A-Za-z]//g')
-    echo "${#stripped}"
-}
-
-color_for_pct() {
-    local pct=$1
-    if [ "$pct" -ge 90 ]; then printf "$red"
-    elif [ "$pct" -ge 70 ]; then printf "$yellow"
-    elif [ "$pct" -ge 50 ]; then printf "$orange"
-    else printf "$green"
+# Sets pct_color.
+set_pct_color() {
+    if   [ "$1" -ge 90 ]; then pct_color=$red
+    elif [ "$1" -ge 70 ]; then pct_color=$orange
+    elif [ "$1" -ge 50 ]; then pct_color=$yellow
+    else pct_color=$green
     fi
 }
-
-iso_to_epoch() {
-    local iso_str="$1" epoch
-    epoch=$(date -d "${iso_str}" +%s 2>/dev/null)
-    [ -n "$epoch" ] && { echo "$epoch"; return 0; }
-    local stripped="${iso_str%%.*}"
-    stripped="${stripped%%Z}"
-    stripped="${stripped%%+*}"
-    stripped="${stripped%%-[0-9][0-9]:[0-9][0-9]}"
-    if [[ "$iso_str" == *"Z"* ]] || [[ "$iso_str" == *"+00:00"* ]] || [[ "$iso_str" == *"-00:00"* ]]; then
-        epoch=$(env TZ=UTC date -j -f "%Y-%m-%dT%H:%M:%S" "$stripped" +%s 2>/dev/null)
-    else
-        epoch=$(date -j -f "%Y-%m-%dT%H:%M:%S" "$stripped" +%s 2>/dev/null)
-    fi
-    [ -n "$epoch" ] && { echo "$epoch"; return 0; }
-    return 1
-}
-
-# ── Terminal width detection ────────────────────────────────────
-# Claude Code spawns this script with a controlling TTY, so /dev/tty works.
-# The outer { ... } 2>/dev/null swallows the shell's own redirect error when
-# /dev/tty isn't available (e.g. when piping in tests).
-cols=$( { stty size </dev/tty | awk '{print $2}'; } 2>/dev/null )
-[ -z "$cols" ] && cols="${COLUMNS:-80}"
-[ "$cols" -lt 1 ] 2>/dev/null && cols=80
-
-# Claude Code's renderer reserves some right-edge chrome; padding right up to
-# `cols` causes truncation and can consume the row budget,
-# eating subsequent lines. Reserve a buffer so we never write the rightmost
-# few columns. Tune via $CLAUDE_STATUSLINE_RIGHT_MARGIN.
-right_margin="${CLAUDE_STATUSLINE_RIGHT_MARGIN:-6}"
-usable_cols=$(( cols - right_margin ))
-[ "$usable_cols" -lt 20 ] && usable_cols=20
-
-# ── Extract JSON ────────────────────────────────────────────────
-model_name=$(echo "$input"   | jq -r '.model.display_name // "Claude"' 2>/dev/null)
-used_pct=$(echo "$input"     | jq -r '.context_window.used_percentage // 0' 2>/dev/null)
-cwd=$(echo "$input"          | jq -r '.workspace.current_dir // .cwd // ""' 2>/dev/null)
-session_name=$(echo "$input" | jq -r '.session.name // empty' 2>/dev/null)
-session_start=$(echo "$input"| jq -r '.session.start_time // empty' 2>/dev/null)
-
-[ -z "$model_name" ] && model_name="Claude"
-[[ "$used_pct" =~ ^[0-9]+$ ]] || used_pct=0
-
-[ -z "$cwd" ] || [ "$cwd" = "null" ] && cwd=$(pwd)
-dir_name=$(basename "$cwd")
 
 # ── Git ─────────────────────────────────────────────────────────
 branch=""
-dirty_marker=""
-if git -C "$cwd" rev-parse --git-dir >/dev/null 2>&1; then
-    branch=$(git -C "$cwd" --no-optional-locks symbolic-ref --short HEAD 2>/dev/null \
-             || git -C "$cwd" --no-optional-locks rev-parse --short HEAD 2>/dev/null)
-    if [ -n "$branch" ]; then
-        if [ -n "$(git -C "$cwd" --no-optional-locks status --porcelain 2>/dev/null | head -1)" ]; then
-            dirty_marker="${warn}*${reset}"
-        fi
-    fi
+dirty=""
+if git_status=$(git -C "$cwd" --no-optional-locks status --porcelain --branch --no-ahead-behind 2>/dev/null); then
+    branch=${git_status%%$'\n'*}
+    branch=${branch#"## "}
+    branch=${branch#"No commits yet on "}
+    branch=${branch%%...*}
+    [ "$branch" = "HEAD (no branch)" ] && branch=$(git -C "$cwd" rev-parse --short HEAD 2>/dev/null)
+    [[ "$git_status" == *$'\n'* ]] && dirty="*"
 fi
 
 # ── Session duration ────────────────────────────────────────────
-session_duration=""
-if [ -n "$session_start" ] && [ "$session_start" != "null" ]; then
-    start_epoch=$(iso_to_epoch "$session_start")
-    if [ -n "$start_epoch" ]; then
-        now_epoch=$(date +%s)
-        elapsed=$(( now_epoch - start_epoch ))
-        [ "$elapsed" -lt 0 ] && elapsed=0
-        if [ "$elapsed" -ge 3600 ]; then
-            session_duration="$(( elapsed / 3600 ))h$(( (elapsed % 3600) / 60 ))m"
-        elif [ "$elapsed" -ge 60 ]; then
-            session_duration="$(( elapsed / 60 ))m"
-        else
-            session_duration="${elapsed}s"
-        fi
+secs=$(( duration_ms / 1000 ))
+if   [ "$secs" -ge 3600 ]; then duration="$(( secs / 3600 ))h$(( secs % 3600 / 60 ))m"
+elif [ "$secs" -ge 60 ];   then duration="$(( secs / 60 ))m"
+elif [ "$secs" -gt 0 ];    then duration="${secs}s"
+else duration=""
+fi
+
+# ── Build ───────────────────────────────────────────────────────
+# `line` is the colored output; `plain` is the same text uncolored, for measuring.
+add() { line+="$1$2${reset}"; plain+="$2"; }
+
+build() {
+    local drop=" $1 "
+    line=""; plain=""
+    add "$accent" "$model"
+    [ -n "$effort" ] && { add "$dim" "·"; add "$accent" "$effort"; }
+
+    add "$dim" " │ ctx "
+    set_pct_color "$ctx_pct"
+    add "$pct_color" "${ctx_pct}%"
+
+    if [ -n "$limit_pct" ] && [[ "$drop" != *" limit "* ]]; then
+        add "$dim" " │ 5h "
+        set_pct_color "$limit_pct"
+        add "$pct_color" "${limit_pct}%"
     fi
-fi
 
-# ── Thinking flag, output style, effort ─────────────────────────
-# Effort, thinking and output style can change mid-session, so prefer the stdin
-# payload and fall back to settings.json. The payload omits `effort` when the
-# model doesn't support it.
-thinking_on=false
-output_style=$(echo "$input" | jq -r '.output_style.name // empty' 2>/dev/null)
-effort=$(echo "$input" | jq -r '.effort.level // empty' 2>/dev/null)
-payload_thinking=$(echo "$input" | jq -r '.thinking.enabled // empty' 2>/dev/null)
-model_id=$(echo "$input" | jq -r '.model.id // empty' 2>/dev/null)
-settings_path="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json"
-if [ -f "$settings_path" ]; then
-    # IFS=tab, not the default — style names may contain spaces.
-    # Saved effort lives per model under modelSettings; current models ignore a
-    # top-level effortLevel in user settings.
-    IFS=$'\t' read -r thinking_val settings_style settings_effort <<<"$(jq -r --arg m "$model_id" '[(.alwaysThinkingEnabled // false), (.outputStyle // "-"), (.modelSettings[$m].effortLevel // "-")] | @tsv' "$settings_path" 2>/dev/null)"
-    [ "$thinking_val" = "true" ] && thinking_on=true
-    [ -z "$output_style" ] && [ "$settings_style" != "-" ] && output_style="$settings_style"
-    [ -z "$effort" ] && [ "$settings_effort" != "-" ] && effort="$settings_effort"
-fi
-[ "$payload_thinking" = "true" ] && thinking_on=true
-[ "$payload_thinking" = "false" ] && thinking_on=false
-effort=$(printf "%s" "$effort" | tr '[:upper:]' '[:lower:]')
-
-# ── Build line 1 with progressive drop ──────────────────────────
-seg_model="${accent} ${model_name}${reset}"
-[ -n "$effort" ] && seg_model+="${dim}·${reset}${accent}${effort}${reset}"
-pct_color=$(color_for_pct "$used_pct")
-seg_pct="${dim}✍${reset} ${pct_color}${used_pct}%${reset}"
-seg_dir="${white}${dir_name}${reset}"
-seg_branch=""
-[ -n "$branch" ] && seg_branch=" ${git_green} ${branch}${reset}"
-seg_session=""
-[ -n "$session_name" ] && [ "$session_name" != "null" ] && seg_session="${white}✎ ${session_name}${reset}"
-seg_duration=""
-[ -n "$session_duration" ] && seg_duration="${dim}${reset} ${white}${session_duration}${reset}"
-if $thinking_on; then
-    seg_thinking="${magenta}◐ thinking${reset}"
-else
-    seg_thinking="${dim}◑ thinking${reset}"
-fi
-seg_style=""
-style_txt=$(printf "%s" "$output_style" | tr '[:upper:]' '[:lower:]')
-[ -n "$style_txt" ] && seg_style="${info}◇ ${style_txt}${reset}"
-
-# Build the status line with optional lower-priority segments.
-build_left() {
-    local inc_session=$1 inc_duration=$2 inc_style=$3 inc_thinking=$4 inc_dirty=$5
-    local out="${seg_model}${sep}${seg_pct}${sep}${seg_dir}"
-    if [ -n "$seg_branch" ]; then
-        out+="$seg_branch"
-        [ "$inc_dirty" = "1" ] && [ -n "$dirty_marker" ] && out+="$dirty_marker"
+    add "$dim" " │ "
+    local dir=${cwd##*/}
+    add "$white" "${dir:-/}"
+    if [ -n "$branch" ]; then
+        add "$git_green" " $branch"
+        [ -n "$dirty" ] && [[ "$drop" != *" dirty "* ]] && add "$warn" "$dirty"
     fi
-    [ "$inc_session"  = "1" ] && [ -n "$seg_session"  ] && out+="${sep}${seg_session}"
-    [ "$inc_duration" = "1" ] && [ -n "$seg_duration" ] && out+="${sep}${seg_duration}"
-    [ "$inc_style"    = "1" ] && [ -n "$seg_style"    ] && out+="${sep}${seg_style}"
-    [ "$inc_thinking" = "1" ] && out+="${sep}${seg_thinking}"
-    printf "%s" "$out"
+
+    [ -n "$session" ]  && [[ "$drop" != *" session "* ]]  && { add "$dim" " │ "; add "$white" "✎ $session"; }
+    [ -n "$duration" ] && [[ "$drop" != *" duration "* ]] && { add "$dim" " │ "; add "$white" "$duration"; }
+    [ -n "$style" ]    && [[ "$drop" != *" style "* ]]    && { add "$dim" " │ "; add "$info" "◇ $style"; }
+    [ "$thinking" = "true" ] && [[ "$drop" != *" thinking "* ]] && { add "$dim" " │ "; add "$magenta" "◐ thinking"; }
 }
 
-# Progressive drop on the left in user's chosen order.
-inc_session=1; inc_duration=1; inc_style=1; inc_thinking=1; inc_dirty=1
-left=$(build_left $inc_session $inc_duration $inc_style $inc_thinking $inc_dirty)
-for drop in session duration style thinking dirty; do
-    [ "$(visible_len "$left")" -le "$usable_cols" ] && break
-    case "$drop" in
-        session)  inc_session=0 ;;
-        duration) inc_duration=0 ;;
-        style)    inc_style=0 ;;
-        thinking) inc_thinking=0 ;;
-        dirty)    inc_dirty=0 ;;
-    esac
-    left=$(build_left $inc_session $inc_duration $inc_style $inc_thinking $inc_dirty)
+# Claude Code sets COLUMNS on each run. Keep a right margin because its renderer
+# truncates lines that reach the edge. Tune via $CLAUDE_STATUSLINE_RIGHT_MARGIN.
+usable_cols=$(( ${COLUMNS:-80} - ${CLAUDE_STATUSLINE_RIGHT_MARGIN:-6} ))
+[ "$usable_cols" -lt 20 ] && usable_cols=20
+
+dropped=""
+build "$dropped"
+for segment in session duration style thinking limit dirty; do
+    [ "${#plain}" -le "$usable_cols" ] && break
+    dropped+=" $segment"
+    build "$dropped"
 done
 
-# ── Output ──────────────────────────────────────────────────────
-printf "%b" "$left"
+printf "%s" "$line"
 exit 0
