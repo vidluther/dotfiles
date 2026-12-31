@@ -1,7 +1,7 @@
 // Session status line, shown at the left of the prompt footer:
 //   ctx 62% │ 5h 4% wk 15% │ dotfiles main* │ 12m
 // "5h" and "wk" are the subscription limits of the session's provider, shown
-// for Claude Agent and ChatGPT logins (see limits.ts).
+// for Claude Agent, ChatGPT, and OpenCode Go.
 // The model, effort, and session title are left out because OpenCode already
 // shows them in the prompt box and the tab bar.
 //
@@ -11,15 +11,26 @@
 // State lives in setup, not in a component: opencode-native 0.1.0-preview.10
 // doesn't redraw for signals created while rendering.
 
+import type { UsageLimitsMeter } from "@opencode/client"
 import { Plugin } from "@opencode/plugin/tui"
 import { useTerminalDimensions } from "@opentui/solid"
 import { createEffect, createSignal, Show } from "solid-js"
 import { type Limits, StatuslineRpc } from "./rpc"
 
 const REFRESH_MS = 30_000
+const GO_CHECK_MS = 5 * 60_000
 const DEBOUNCE_MS = 300
 // Columns kept free for OpenCode's own footer: token count, cost, and hints.
 const RESERVED_COLUMNS = 40
+
+// Go usage depends on the directory's Console workspace. Share in-flight reads too.
+type GoEntry = { nextCheckAt: number; limits: Promise<Limits> }
+const goCache = new Map<string, GoEntry>()
+
+function goWindow({ limited, percent, resetsAt }: UsageLimitsMeter) {
+  if (resetsAt <= Date.now()) return undefined
+  return { percent: limited ? 100 : Math.round(percent), resetsAt }
+}
 
 type State = {
   sessionID?: string
@@ -64,17 +75,48 @@ export default Plugin.define({
       if (sessionID === state().sessionID) update({ percent })
     }
 
-    // The server part caches these, so asking often is cheap.
+    function goLimits(directory: string) {
+      const now = Date.now()
+      const cached = goCache.get(directory)
+      if (cached && now < cached.nextCheckAt) return cached.limits
+
+      for (const [key, entry] of goCache) {
+        if (now >= entry.nextCheckAt) goCache.delete(key)
+      }
+      const entry: GoEntry = {
+        nextCheckAt: now + GO_CHECK_MS,
+        limits: context.client.experimental.usage
+          .limits({ location: { directory } })
+          .then(({ data }) => {
+            if (!data?.go) return {}
+            const fiveHour = goWindow(data.go.rolling)
+            const weekly = goWindow(data.go.weekly)
+            if (fiveHour) entry.nextCheckAt = Math.min(entry.nextCheckAt, fiveHour.resetsAt)
+            if (weekly) entry.nextCheckAt = Math.min(entry.nextCheckAt, weekly.resetsAt)
+            return { fiveHour, weekly }
+          })
+          .catch(() => {
+            entry.nextCheckAt = Date.now() + REFRESH_MS
+            return {}
+          }),
+      }
+      goCache.set(directory, entry)
+      return entry.limits
+    }
+
     async function refreshLimits() {
       const { providerID, directory } = state()
       if (!providerID || !directory) return
       let limits: Limits | undefined
       try {
-        limits = (await context.client.rpc(StatuslineRpc).limits({ providerID }, { location: { directory } })) as Limits
+        limits =
+          providerID === "opencode-go"
+            ? await goLimits(directory)
+            : ((await context.client.rpc(StatuslineRpc).limits({ providerID }, { location: { directory } })) as Limits)
       } catch {
         // Leave the limits out.
       }
-      if (providerID === state().providerID) update({ limits })
+      if (providerID === state().providerID && directory === state().directory) update({ limits })
     }
 
     function setProvider(providerID: string | undefined) {
@@ -103,7 +145,7 @@ export default Plugin.define({
 
     function setDirectory(directory: string) {
       if (directory === state().directory) return
-      update({ directory, branch: undefined, dirty: false })
+      update({ directory, branch: undefined, dirty: false, limits: undefined })
       void refreshGit()
     }
 
