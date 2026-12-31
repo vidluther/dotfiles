@@ -51,6 +51,10 @@
           "startup": 60000
         }
       }
+    },
+    "posthog": {
+      "type": "remote",
+      "url": "https://mcp.posthog.com/mcp"
     }
   }
 }

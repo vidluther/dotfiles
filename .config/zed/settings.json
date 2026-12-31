@@ -142,10 +142,7 @@
   "context_servers": {
     "posthog": {
       "enabled": true,
-      "url": "https://mcp.posthog.com/mcp?features=experiments,surveys,annotations,sql,llm_analytics,prompts,flags,cohorts,data_warehouse,data_schema,hog_functions,hog_function_templates,workflows,workspace,docs,notebooks,alerts,activity_logs,search,reverse_proxy,debug",
-      "headers": {
-        "Authorization": "Bearer undefined"
-      }
+      "url": "https://mcp.posthog.com/mcp"
     },
     "browse": {
       "command": "/Users/vluther/.local/bin/browse",
