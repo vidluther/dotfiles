@@ -159,7 +159,7 @@ git remote set-url origin git@github.com:vidluther/skills.git
 
 - **`~/.gitconfig` is unmanaged and wins.** Git reads it *after* the Home Manager config, so anything there overrides the dotfiles. GitButler stores its runtime settings in it — that's fine — but if git identity/signing ever drifts, check that no `[user]` or `[commit]` section has crept back into `~/.gitconfig`.
 - **GUI apps don't inherit any of this.** GitKraken etc. never see fish env vars or git credential helpers; they need their own GitHub login (with org access granted) — or SSH remotes plus their "use local SSH agent" setting.
-- **Fresh machine**: the 1Password *desktop app* provides both the SSH agent socket and `op-ssh-sign` (the Brewfile's `1password-cli` alone is not enough), and its Settings → Developer → "Use the SSH agent" toggle must be enabled once per machine. The agent socket path (`~/Library/Group Containers/2BUA8C4S2C.com.1password/...`) is 1Password's Apple Team ID — identical on every Mac, nothing machine-specific to edit.
+- **Fresh machine**: the 1Password *desktop app* provides both the SSH agent socket and `op-ssh-sign` (the 1Password CLI isn't needed), and its Settings → Developer → "Use the SSH agent" toggle must be enabled once per machine. The agent socket path (`~/Library/Group Containers/2BUA8C4S2C.com.1password/...`) is 1Password's Apple Team ID — identical on every Mac, nothing machine-specific to edit.
 
 ---
 
