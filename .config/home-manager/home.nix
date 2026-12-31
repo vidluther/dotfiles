@@ -77,6 +77,11 @@ in
       user.email = "vidluther@users.noreply.github.com";
       tag.gpgsign = true;
       gpg.ssh.allowedSignersFile = "~/.ssh/allowed_signers";
+      # Global default only. GitButler can still set a repo-local
+      # gitbutler.signcommits=false after a failed signature (e.g. a missed
+      # 1Password prompt), and local config overrides this — the signing-recovery
+      # steps in agent-rules are still required.
+      gitbutler.signCommits = true;
       credential."https://github.com".helper = "!gh auth git-credential";
       credential."https://gist.github.com".helper = "!gh auth git-credential";
     };
