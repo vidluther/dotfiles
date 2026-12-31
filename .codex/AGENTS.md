@@ -86,4 +86,11 @@ I have ADHD — keep responses short and scannable.
 ### Commit message convention
 
 - Follow the `type(scope): summary` commit-message convention when writing commit messages.
+
+### Keep commit signing on
+
+- Never turn off commit signing, and never create or push an unsigned commit to get past a signing failure.
+- If signing fails, stop and ask the user to approve the 1Password prompt. Retry only after they reply.
+- GitButler can set `gitbutler.signcommits` to `false` in the repository's `.git/config` after a signing failure, so a retry then succeeds without a signature. Before retrying, run `git config --local --get gitbutler.signcommits`. If it is `false`, run `git config --local gitbutler.signcommits true`.
+- After the retry and before pushing, confirm the commit is signed: `git cat-file commit <branch>` must contain a `gpgsig` line.
 <!-- gitbutler-agent-setup:end -->
